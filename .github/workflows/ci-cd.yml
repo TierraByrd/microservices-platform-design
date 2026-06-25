@@ -74,35 +74,3 @@ jobs:
             ${{ env.FRONTEND_IMAGE }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  deploy:
-    name: Deploy to Kubernetes
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    environment: production
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up kubectl
-        uses: azure/setup-kubectl@v4
-
-      - name: Configure kubeconfig
-        run: echo "${{ secrets.KUBECONFIG }}" | base64 -d > $HOME/.kube/config
-
-      - name: Update image tags in manifests
-        run: |
-          sed -i "s|ghcr.io/OWNER/microservices-api:latest|${{ env.API_IMAGE }}:${{ github.sha }}|g" k8s/api/deployment.yaml
-          sed -i "s|ghcr.io/OWNER/microservices-frontend:latest|${{ env.FRONTEND_IMAGE }}:${{ github.sha }}|g" k8s/frontend/deployment.yaml
-
-      - name: Apply manifests
-        run: |
-          kubectl apply -f k8s/namespace.yaml
-          kubectl apply -f k8s/api/
-          kubectl apply -f k8s/frontend/
-
-      - name: Wait for rollouts
-        run: |
-          kubectl rollout status deployment/api -n microservices --timeout=120s
-          kubectl rollout status deployment/frontend -n microservices --timeout=120s
