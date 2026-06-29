@@ -19,6 +19,11 @@ spec:
         - name: api
           image: ghcr.io/tierrabyrd/microservices-api:latest
           imagePullPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
           ports:
             - containerPort: 8000
           livenessProbe:
